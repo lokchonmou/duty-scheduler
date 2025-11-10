@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duty Scheduler 排更系統</title>
+  <script type="module" crossorigin src="/duty-scheduler/assets/index-O_f-YzVA.js"></script>
+  <link rel="stylesheet" crossorigin href="/duty-scheduler/assets/index-CN6Y6f1W.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <h1>📋 Duty Scheduler</h1>
+      <p>考試監考排班系統 - 完全本地運算,數據不上傳</p>
+      <div class="step-indicator">
+        <div class="step active" data-step="1">1. 考試設定</div>
+        <div class="step" data-step="2">2. 老師名單</div>
+        <div class="step" data-step="3">3. 預設+驗證</div>
+        <div class="step" data-step="4">4. 進階約束</div>
+        <div class="step" data-step="5">5. 執行排更</div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- Step 1: 考試設定 -->
+      <section class="section step-content active" id="step1">
+        <h2>📅 考試設定</h2>
+        <div class="exam-settings">
+          <div class="setting-row">
+            <label for="numDays">考試天數</label>
+            <input type="number" id="numDays" value="5" min="1" max="10">
+            <span class="hint">設定考試期共有多少天</span>
+          </div>
+          <div class="setting-row">
+            <label for="shiftsPerClass">每班更數</label>
+            <input type="number" id="shiftsPerClass" value="2" min="1" max="4">
+            <span class="hint">每個班次需要幾位老師監考 (預設2更=早更+午更)</span>
+          </div>
+        </div>
+        
+        <div class="daily-classes-section">
+          <h3>每日班數設定</h3>
+          <div id="dailyClassesInputs" class="daily-classes-grid">
+            <!-- 動態生成 -->
+          </div>
+        </div>
+
+        <div class="navigation-buttons">
+          <button class="btn-secondary" id="prevBtn" disabled>← 上一步</button>
+          <button class="btn-primary" id="nextBtn">下一步 →</button>
+        </div>
+      </section>
+
+      <!-- Step 2: 老師名單 + 日期限制 -->
+      <section class="section step-content" id="step2">
+        <h2>👥 老師名單 + 日期限制</h2>
+        
+        <!-- 輸入老師名單 -->
+        <div class="teacher-input-section">
+          <h3>輸入老師名單</h3>
+          <div class="tagify-wrapper">
+            <div class="tagify-header">
+              <label for="teacherList">老師名單 (輸入名字後按逗號或空格)</label>
+              <button class="btn-upload" id="uploadMainList">📤 上傳 txt</button>
+              <input type="file" id="fileInputMain" accept=".txt" hidden>
+            </div>
+            <input 
+              id="teacherList" 
+              class="tagify-input"
+              placeholder="輸入老師名字,按逗號或空格新增..."
+            />
+            <div class="teacher-count">已輸入: <span id="teacherCount">0</span> 位老師</div>
+          </div>
+        </div>
+
+        <!-- 老師約束設定 -->
+        <div class="teacher-constraints-section">
+          <h3>特定老師約束</h3>
+          <p class="hint">從上方名單中選擇老師,設定特定約束條件</p>
+          
+          <div class="constraints-grid">
+            <!-- 最少更數 -->
+            <div class="constraint-box">
+              <h4>✅ 最少更數 (特定老師)</h4>
+              <div class="constraint-input-group">
+                <div class="tagify-header">
+                  <label>老師名單</label>
+                  <button class="btn-upload" id="uploadMinList">📤 上傳 txt</button>
+                  <input type="file" id="fileInputMin" accept=".txt" hidden>
+                </div>
+                <input 
+                  id="minShiftsTeachers" 
+                  class="tagify-input"
+                  placeholder="輸入老師名字,按逗號或空格新增..."
+                />
+                <div class="teacher-count">已輸入: <span id="minCount">0</span> 位老師</div>
+                <div class="inline-setting">
+                  <label for="minShiftsCount">最少</label>
+                  <input type="number" id="minShiftsCount" value="3" min="1" max="10">
+                  <span>更</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 最多更數 -->
+            <div class="constraint-box">
+              <h4>⚠️ 最多更數 (特定老師)</h4>
+              <div class="constraint-input-group">
+                <div class="tagify-header">
+                  <label>老師名單</label>
+                  <button class="btn-upload" id="uploadMaxList">📤 上傳 txt</button>
+                  <input type="file" id="fileInputMax" accept=".txt" hidden>
+                </div>
+                <input 
+                  id="maxShiftsTeachers" 
+                  class="tagify-input"
+                  placeholder="輸入老師名字,按逗號或空格新增..."
+                />
+                <div class="teacher-count">已輸入: <span id="maxCount">0</span> 位老師</div>
+                <div class="inline-setting">
+                  <label for="maxShiftsCount">最多</label>
+                  <input type="number" id="maxShiftsCount" value="2" min="0" max="10">
+                  <span>更</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 不能有班 -->
+            <div class="constraint-box">
+              <h4>❌ 不能有班</h4>
+              <div class="constraint-input-group">
+                <div class="tagify-header">
+                  <label>老師名單</label>
+                  <button class="btn-upload" id="uploadNoList">📤 上傳 txt</button>
+                  <input type="file" id="fileInputNo" accept=".txt" hidden>
+                </div>
+                <input 
+                  id="noShiftsTeachers" 
+                  class="tagify-input"
+                  placeholder="輸入老師名字,按逗號或空格新增..."
+                />
+                <div class="teacher-count">已輸入: <span id="noCount">0</span> 位老師</div>
+                <span class="hint">這些老師整個考試期都不會被安排</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 日期限制 -->
+        <div class="day-restrictions-section">
+          <h3>📅 日期限制</h3>
+          <p class="hint">設定每日不能有班的老師 (例如該日有科務會議)</p>
+          <div id="dayRestrictionsContainer" class="day-restrictions-grid">
+            <!-- 動態生成 -->
+          </div>
+        </div>
+
+        <div class="navigation-buttons">
+          <button class="btn-secondary step-nav" data-goto="1">← 上一步</button>
+          <button class="btn-primary step-nav" data-goto="3">下一步 →</button>
+        </div>
+      </section>
+
+      <!-- Step 3: 預設設定 + 驗證 -->
+      <section class="section step-content" id="step3">
+        <h2>⚙️ 預設設定 + 驗證</h2>
+        
+        <!-- 其他老師預設 -->
+        <div class="default-settings-section">
+          <h3>👥 其他老師 (未特別指定)</h3>
+          <p class="hint">未在 Step 2 特別指定的老師將使用此預設值</p>
+          
+          <div class="default-settings-box">
+            <div class="inline-setting">
+              <label for="defaultMinShifts">最少</label>
+              <input type="number" id="defaultMinShifts" value="2" min="0" max="10">
+              <span>更</span>
+            </div>
+            <div class="inline-setting">
+              <label for="defaultMaxShifts">最多</label>
+              <input type="number" id="defaultMaxShifts" value="3" min="0" max="10">
+              <span>更</span>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- 約束選項 -->
+        <div class="constraint-options-section">
+          <h3>🔧 約束選項</h3>
+          
+          <div class="constraint-options">
+            <!-- 每日更數限制 -->
+            <div class="constraint-option-box">
+              <div class="option-header">
+                <h4>📊 每位老師每日最多更數</h4>
+                <p class="option-desc">老師每天最多可以監考幾更</p>
+              </div>
+              <div class="option-control">
+                <label for="maxShiftsPerDay">每日最多</label>
+                <input type="number" id="maxShiftsPerDay" value="1" min="1" max="5">
+                <span>更</span>
+              </div>
+              <div class="option-note">
+                <strong>⚠️ 重要:</strong> 
+                如果設定 > 1,則這些更數必須是<strong>同一個班的連續更數</strong> (例如早更+午更)。
+                老師不會被安排在同一天監考不同班別。
+              </div>
+            </div>
+
+            <!-- 班別連續性 -->
+            <div class="constraint-option-box">
+              <div class="option-header">
+                <h4>🔗 同班連續更數設定</h4>
+                <p class="option-desc">當老師在同一班有多更時,如何安排</p>
+              </div>
+              <div class="option-control">
+                <label>
+                  <input type="radio" name="consecutiveMode" value="strict" checked>
+                  <span class="option-name">必須連續</span>
+                </label>
+                <span class="option-desc">(例如: 早更+午更,不能是早更+晚更)</span>
+              </div>
+              <div class="option-control">
+                <label>
+                  <input type="radio" name="consecutiveMode" value="flexible">
+                  <span class="option-name">允許間隔</span>
+                </label>
+                <span class="option-desc">(例如: 早更+晚更也可以)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+
+        <!-- 即時驗證結果 -->
+        <div class="validation-section" id="validationSection">
+          <h3>🔍 數據驗證</h3>
+          <p class="hint">系統會自動檢查所有約束條件的合理性,確保資料可以送交求解器</p>
+          
+          <!-- 驗證摘要 -->
+          <div class="validation-summary" id="validationSummary" style="display: none;">
+            <div class="validation-summary-item success">
+              <span>✅</span>
+              <span>通過: <span class="count" id="successCount">0</span></span>
+            </div>
+            <div class="validation-summary-item warning">
+              <span>⚠️</span>
+              <span>警告: <span class="count" id="warningCount">0</span></span>
+            </div>
+            <div class="validation-summary-item error">
+              <span>❌</span>
+              <span>錯誤: <span class="count" id="errorCount">0</span></span>
+            </div>
+          </div>
+          
+          <div class="validation-grid" id="validationResults">
+            <div class="placeholder">
+              請完成 Step 1 和 Step 2 的設定後,系統會自動驗證
+            </div>
+          </div>
+        </div>
+
+        <div class="navigation-buttons">
+          <button class="btn-secondary step-nav" data-goto="2">← 上一步</button>
+          <button class="btn-primary step-nav" data-goto="4">下一步 →</button>
+        </div>
+      </section>
+
+      <!-- Step 4: 預覽與確認 -->
+      <section class="section step-content" id="step4">
+        <h2>� 預覽與確認</h2>
+        <p class="hint">確認所有設定無誤後,即可進入求解器執行排更</p>
+        
+        <!-- 設定摘要 -->
+        <div class="preview-section">
+          <h3>📊 設定摘要</h3>
+          <div id="previewSummary" class="preview-summary">
+            <!-- 動態生成摘要 -->
+          </div>
+        </div>
+        
+        <!-- 進階約束 (未來擴展) -->
+        <div class="advanced-constraints-section" style="display: none;">
+          <h3>🔧 進階約束 (進階功能)</h3>
+          <p class="hint">未來可擴展功能:</p>
+          <ul class="feature-list">
+            <li>🔹 特定班別優先級 (例如某些班級必須由資深老師監考)</li>
+            <li>🔹 老師配對限制 (例如某兩位老師不能同時監考同一班)</li>
+            <li>🔹 科目分類限制 (例如數學考試優先安排數學科老師)</li>
+            <li>🔹 老師偏好設定 (某些老師偏好早更/午更)</li>
+          </ul>
+        </div>
+
+        <div class="navigation-buttons">
+          <button class="btn-secondary step-nav" data-goto="3">← 上一步</button>
+          <button class="btn-primary step-nav" data-goto="5">確認並執行排更 →</button>
+        </div>
+      </section>
+
+      <!-- Step 5: 執行排更 -->
+      <section class="section step-content" id="step5">
+        <h2>🚀 執行排更</h2>
+        <button id="solveBtn" class="btn-primary">開始排更</button>
+        <div id="progress" class="progress hidden"></div>
+        
+        <!-- 結果輸出 -->
+        <div class="result-section hidden" id="resultSection">
+          <h3>📊 排更結果</h3>
+          
+          <!-- 驗證報告 -->
+          <div class="validation-report">
+            <h4>🔍 驗證報告</h4>
+            <pre id="validationPreview" class="validation-preview"></pre>
+          </div>
+          
+          <!-- 監考表 (表格格式) -->
+          <div class="schedule-table-section">
+            <h4>📅 監考表 (Day x Shift × Class)</h4>
+            <div id="scheduleTablePreview" class="schedule-table-preview"></div>
+            <div class="result-actions">
+              <button id="downloadScheduleTableBtn" class="btn-secondary">💾 下載監考表 CSV</button>
+            </div>
+          </div>
+          
+          <!-- 排更詳細結果 -->
+          <div class="result-preview">
+            <h4>📋 排更詳細結果</h4>
+            <pre id="resultPreview" class="schedule-preview"></pre>
+          </div>
+          
+          <div class="result-actions">
+            <button id="downloadBtn" class="btn-secondary">💾 下載詳細 CSV</button>
+          </div>
+        </div>
+
+        <div class="navigation-buttons">
+          <button class="btn-secondary step-nav" data-goto="4">← 上一步</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>🔒 所有數據保留於瀏覽器本地,不會上傳至任何伺服器</p>
+    </footer>
+  </div>
+
+</body>
+</html>
